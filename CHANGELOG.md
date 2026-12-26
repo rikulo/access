@@ -1,5 +1,12 @@
 # Changes
 
+**3.10.0**
+
+* `Oid()`, `Id()`, `Reference()` and `UnboundReference()` create
+  `collate "C"` columns. A custom `constraint`, such as `nullable`, keeps
+  it, unless it specifies another collation. Existing columns don't change.
+* `OidArray()` added.
+
 **3.9.0**
 
 * The `ex` parameter of `isViolation`, `isUniqueViolation`,

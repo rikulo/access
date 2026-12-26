@@ -29,6 +29,12 @@ const String
   define = ".define",  define1 = ".define.1",  define2 = ".define.2",
   define3 = ".define.3";
 
+/// Prepends [collateC] unless [constraint] has its own collation
+/// (PostgreSQL rejects two).
+String _collateC(String constraint)
+=> _reCollate.hasMatch(constraint) ? constraint: '$collateC $constraint';
+final _reCollate = RegExp(r'\bcollate\b', caseSensitive: false);
+
 ///Represents a SQL type
 abstract class SqlType {
   factory SqlType(String type, {String constraint = notNull})
@@ -173,11 +179,18 @@ SqlType IntegerArray({String constraint = notNull})
 SqlType SmallintArray({String constraint = notNull})
 => SqlType("smallint[]", constraint: constraint);
 
+/// A list of OIDs. As [Reference], it is always `collate "C"`.
+SqlType OidArray({String constraint = notNull})
+=> TextArray(constraint: _collateC(constraint));
+
 /// A reference that refers to a record from another table.
 /// It creates a foreign-key constraint to ensure the relationship.
+///
+/// The column is `collate "C"`, as [Oid], whatever [constraint] is,
+/// unless [constraint] specifies another collation.
 SqlType Reference(String otype, {String constraint = notNullCollateC,
     String cascade = "", String column = fdOid})
-=> ReferenceType(otype, constraint: constraint,
+=> ReferenceType(otype, constraint: _collateC(constraint),
       cascade: cascade, column: column);
 
 /// A multi-column primary key.
@@ -192,7 +205,7 @@ SqlType PrimaryKey(Iterable<String> columns) => PrimaryKeyType(columns);
 /// 
 /// * [otype] - it is useless but for documentation purpose
 SqlType UnboundReference({String? otype, String constraint = notNullCollateC})
-=> SqlType("text", constraint: constraint);
+=> SqlType("text", constraint: _collateC(constraint));
 
 SqlType Oid()
 => SqlType("text", constraint: '$collateC not null primary key');
